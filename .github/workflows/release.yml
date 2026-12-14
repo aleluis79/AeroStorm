@@ -146,6 +146,10 @@ jobs:
     needs: [test, build]
     runs-on: ubuntu-latest
     steps:
+      # gh resolves the tag through the local git repo, so the checkout
+      # is required even though this job only assembles the release.
+      - uses: actions/checkout@v4
+
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
@@ -155,6 +159,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/*/*.zip \
+          shopt -s nullglob
+          files=(dist/*/*.zip)
+          if [ ${#files[@]} -ne 2 ]; then
+            echo "Expected 2 release zips under dist/*/, found ${#files[@]}:"
+            ls -laR dist
+            exit 1
+          fi
+          ls -la "${files[@]}"
+          gh release create "${GITHUB_REF_NAME}" "${files[@]}" \
             --title "Aero Storm ${GITHUB_REF_NAME}" \
             --generate-notes
