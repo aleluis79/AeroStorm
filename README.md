@@ -98,7 +98,15 @@ godot --path . --script res://tools/probe_keys.gd    # pausa/fullscreen end-to-e
 godot --path . --script res://tools/probe_boom2.gd   # ciclo de vida de explosiones
 godot --headless --path . --script res://tools/probe_blob.gd -- /tmp/shot.png  # blobs de una captura
 godot --path . --script res://tools/probe_quit.gd  # salir al titulo/exit end-to-end
+godot --headless --path . --import                 # reimporta assets tras regenerarlos
 ```
+
+**Importante**: el juego carga los recursos *importados* (`.godot/imported/`),
+no los ficheros fuente; Godot no reimporta en tiempo de ejecución. Tras
+regenerar audio o sprites hay que pasar `--import` (o abrir el proyecto una
+vez en el editor), si no el juego seguirá usando la versión vieja en caché.
+El smoke test lo vigila con una aserción de duración; `tools/probe_music.gd`
+imprime lo que el juego carga realmente para diagnosticar.
 
 `capture.gd`, `probe_keys.gd` y `probe_boom2.gd` necesitan display
 (`DISPLAY=:0`); `inspect_png.gd` re-muestrea un PNG a ASCII para revisar

@@ -187,4 +187,9 @@ func run() -> void:
 	check(bool(main.get("_title").visible), "title visible after T from pause")
 	await _press_key(main, 81)
 	check(quit_calls == 2, "quit key works on the title screen")
+	# The game loads imported resources, not the files on disk: a stale
+	# .godot/imported cache would silently play an old loop after audio is
+	# regenerated. Assert the imported stream matches the compose length.
+	var mus: AudioStreamWAV = load("res://assets/audio/music/stage1.wav")
+	check(mus.get_length() > 30.0, "imported stage1 music is the sectioned compose (no stale import cache)")
 	print("SMOKE: score=%d stage=%d enemies=%d" % [int(state.get("score_system").score), int(state.get("stage")), get_nodes_in_group("enemies").size()])
