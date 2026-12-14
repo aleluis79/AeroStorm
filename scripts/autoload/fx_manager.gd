@@ -10,6 +10,28 @@ const MAX_ACTIVE := 96
 var _sheets: Dictionary = {}          # id -> FxSheet
 var _pool: Dictionary = {}            # id -> Array[FxPlayer] (released)
 var _active: Array[FxPlayer] = []
+var _die_at: Dictionary = {}          # FxPlayer -> seconds when it must be freed
+
+func _process(_delta: float) -> void:
+	if _active.is_empty():
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	for p: FxPlayer in _active.duplicate():
+		if not is_instance_valid(p):
+			_active.erase(p)
+			_die_at.erase(p)
+			continue
+		var deadline: Variant = _die_at.get(p)
+		if deadline == null:
+			# Looping effects are owned by their spawner; the watchdog only
+			# guards one-shots, so a missing deadline means "leave it alone".
+			continue
+		if now >= float(deadline):
+			# Watchdog: one-shots must never outlive their animation even if
+			# animation_finished ever fails to fire (paused trees, stolen nodes).
+			p.stop_and_release()
+			_active.erase(p)
+			_die_at.erase(p)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -42,6 +64,10 @@ func spawn(sheet_id: String, pos: Vector2, opts: Dictionary = {}) -> FxPlayer:
 	p.z_index = int(opts.get("z_index", 10))
 	p.play_at(pos, opts.get("scale", Vector2.ONE), float(opts.get("rotation", 0.0)))
 	_active.append(p)
+	if not s.loop:
+		_die_at[p] = Time.get_ticks_msec() / 1000.0 + s.anim_duration() + 0.5
+	else:
+		_die_at.erase(p)
 	return p
 
 ## Spawns several one-shots with a per-instance delay handled by the caller.
@@ -69,6 +95,7 @@ func _on_finished(p: FxPlayer, sheet_id: String) -> void:
 	if not is_instance_valid(p):
 		return
 	_active.erase(p)
+	_die_at.erase(p)
 	var pool: Array = _pool.get(sheet_id, [])
 	pool.append(p)
 	_pool[sheet_id] = pool
@@ -78,3 +105,4 @@ func clear_all() -> void:
 		if is_instance_valid(p):
 			p.stop_and_release()
 			_active.erase(p)
+	_die_at.clear()

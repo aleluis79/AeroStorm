@@ -14,7 +14,9 @@ func _ready() -> void:
 	animation_finished.connect(_on_animation_finished)
 	z_index = 10
 	hide()
-	set_process(false)
+	# NOTE: process must stay ON — AnimatedSprite2D advances its animation
+	# player from idle processing; disabling it froze one-shots on frame 0
+	# forever (animation_finished never fired).
 
 func setup(sheet: FxSheet) -> void:
 	_sheet = sheet

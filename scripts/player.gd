@@ -158,6 +158,7 @@ func take_damage() -> void:
 	ship.hide()
 	trail.emitting = false
 	hit_dot.visible = false
+	_release_shield()
 	AudioManager.play_sfx("player_die", 0.0)
 	FxManager.spawn("big_explosion", global_position, {"scale": Vector2(0.8, 0.8)})
 	Juice.shake(1.0)
@@ -190,6 +191,11 @@ func set_invincible(duration: float) -> void:
 func _end_invuln() -> void:
 	invincible = false
 	ship.modulate.a = 1.0
+	_release_shield()
+
+## The shield sheet loops; every exit path from invincibility must release it
+## or it would spin forever at the last position.
+func _release_shield() -> void:
 	if _shield_fx != null and is_instance_valid(_shield_fx):
 		_shield_fx.stop_and_release()
 	_shield_fx = null

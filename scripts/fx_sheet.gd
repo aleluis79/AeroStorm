@@ -102,6 +102,21 @@ static func _collect_frames(frames_arr: Array, from: int, to: int) -> Array:
 		out.append({"atlas": atlas, "duration": float(fr.get("duration", 33)) / 1000.0})
 	return out
 
+## Total duration in seconds of one playthrough of an animation (first by default).
+func anim_duration(anim_name := "") -> float:
+	var key := anim_name
+	if key.is_empty():
+		var names := anims.keys()
+		if names.is_empty():
+			return 0.0
+		key = String(names[0])
+	if not anims.has(key):
+		return 0.0
+	var total := 0.0
+	for entry: Dictionary in anims[key]:
+		total += float(entry.get("duration", 0.033))
+	return total
+
 ## Builds (and caches) SpriteFrames covering every animation in the sheet.
 func build_sprite_frames() -> SpriteFrames:
 	if _sprite_frames != null:

@@ -25,6 +25,19 @@ func run() -> void:
 	root.add_child(main)
 	for _i in 3:
 		await physics_frame
+	# FX lifecycle in a quiet scene (title state: no enemies, so pooled
+	# players cannot be recycled by gameplay and mask the assertion).
+	var fxm: Node = root.get_node("FxManager")
+	var spark: Node = fxm.call("spawn", "hit_spark", Vector2(60.0, 120.0))
+	var shield: Node = fxm.call("spawn", "divine_shield", Vector2(100.0, 320.0))
+	for _i in 90:
+		await physics_frame
+	check(not (spark as FxPlayer).is_in_use(), "one-shot spark releases itself after its animation")
+	check((shield as FxPlayer).is_in_use(), "looping shield keeps spinning while owned")
+	(shield as FxPlayer).stop_and_release()
+	for _i in 4:
+		await physics_frame
+	check(not (shield as FxPlayer).is_in_use() and not fxm._active.has(shield), "shield releases on demand")
 	main.call("_start_run")
 	for _i in 600:
 		await physics_frame
@@ -64,4 +77,13 @@ func run() -> void:
 		for _i in 120:
 			await physics_frame
 		check(bool(player.get("alive")) == true, "player respawns with lives left")
+	# The player's own looping shield must die with the player.
+	var player2 := get_first_node_in_group("player") as Node
+	if player2 != null:
+		player2.set("invincible", false)
+		player2.call("take_damage")
+		for _i in 10:
+			await physics_frame
+		var psh: Variant = player2.get("_shield_fx")
+		check(psh == null or not (psh as FxPlayer).is_in_use(), "player shield released on death")
 	print("SMOKE: score=%d stage=%d enemies=%d" % [int(state.get("score_system").score), int(state.get("stage")), get_nodes_in_group("enemies").size()])
