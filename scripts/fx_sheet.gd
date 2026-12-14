@@ -117,6 +117,11 @@ func anim_duration(anim_name := "") -> float:
 		total += float(entry.get("duration", 0.033))
 	return total
 
+## Gameplay feel cap: pixelfx sheets can run for seconds (big_explosion is
+## 217 frames ~ 7s); explosions must read as a punch, not a burn. One-shots
+## are time-scaled down to MAX_ONE_SHOT seconds; loops keep native speed.
+const MAX_ONE_SHOT := 0.9
+
 ## Builds (and caches) SpriteFrames covering every animation in the sheet.
 func build_sprite_frames() -> SpriteFrames:
 	if _sprite_frames != null:
@@ -127,8 +132,17 @@ func build_sprite_frames() -> SpriteFrames:
 		var entries: Array = anims[anim_name]
 		if entries.is_empty():
 			continue
+		# Animations default to loop=true; one-shots must not loop or
+		# animation_finished never fires and they only die via the watchdog.
 		sf.add_animation(anim_name)
-		sf.set_animation_speed(anim_name, fps)
+		sf.set_animation_loop(anim_name, loop)
+		var total := 0.0
+		for entry: Dictionary in entries:
+			total += float(entry.get("duration", 0.033))
+		var speed := fps
+		if not loop and total > MAX_ONE_SHOT:
+			speed = fps * (total / MAX_ONE_SHOT)
+		sf.set_animation_speed(anim_name, speed)
 		for entry: Dictionary in entries:
 			var atlas: AtlasTexture = entry["atlas"]
 			atlas.atlas = texture

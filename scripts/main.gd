@@ -18,6 +18,7 @@ var _over_score: Label
 var _over_best: Label
 var _over_prompt: Label
 var _paused := false
+var _was_focused := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -65,6 +66,9 @@ func _panel_label(font: Font, size: int, color: Color, y: float) -> Label:
 	_over_panel.add_child(l)
 	return l
 
+## Global keys are polled in _process (not _unhandled_input): action state is
+## updated by the Input singleton even if an event gets consumed elsewhere,
+## and main runs with PROCESS_MODE_ALWAYS so pause can be toggled off.
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("mute"):
 		AudioManager.toggle_mute()
@@ -78,9 +82,14 @@ func _process(_delta: float) -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("user://screenshot_%d.png" % Time.get_ticks_msec())
 	if Input.is_action_just_pressed("pause") and GameState.state == GameState.State.PLAYING:
-		_paused = not _paused
-		get_tree().paused = _paused
-		_hud.show_pause(_paused)
+		_set_paused(not _paused)
+	# Losing window focus pauses the run (alt-tab, notifications); regaining
+	# it never auto-unpauses so the player decides when to resume.
+	var focused := DisplayServer.window_is_focused()
+	if _was_focused and not focused \
+			and GameState.state == GameState.State.PLAYING and not _paused:
+		_set_paused(true)
+	_was_focused = focused
 	if Input.is_action_just_pressed("confirm") and GameState.state == GameState.State.GAME_OVER:
 		_to_title()
 	if Input.is_action_just_pressed("restart") and GameState.state != GameState.State.TITLE:
@@ -91,6 +100,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if GameState.state == GameState.State.PLAYING:
 		GameState.score_system.update(delta)
+
+func _set_paused(value: bool) -> void:
+	_paused = value
+	get_tree().paused = value
+	_hud.show_pause(value)
 
 func _start_run() -> void:
 	GameState.start_run(randi())
@@ -104,6 +118,7 @@ func _start_run() -> void:
 	_over_panel.visible = false
 	_paused = false
 	get_tree().paused = false
+	_hud.show_pause(false)
 	_director.start_stage(1)
 	EventBus.stage_started.emit(1)
 	AudioManager.play_music("stage1")

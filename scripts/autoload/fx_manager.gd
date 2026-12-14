@@ -65,7 +65,10 @@ func spawn(sheet_id: String, pos: Vector2, opts: Dictionary = {}) -> FxPlayer:
 	p.play_at(pos, opts.get("scale", Vector2.ONE), float(opts.get("rotation", 0.0)))
 	_active.append(p)
 	if not s.loop:
-		_die_at[p] = Time.get_ticks_msec() / 1000.0 + s.anim_duration() + 0.5
+		var dur := s.anim_duration()
+		if dur > FxSheet.MAX_ONE_SHOT:
+			dur = FxSheet.MAX_ONE_SHOT
+		_die_at[p] = Time.get_ticks_msec() / 1000.0 + dur + 0.5
 	else:
 		_die_at.erase(p)
 	return p
