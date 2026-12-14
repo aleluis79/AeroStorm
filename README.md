@@ -113,7 +113,10 @@ reporte visual sin poder ver la imagen.
 
 - **VFX**: hojas renderizadas con [pixelfx](https://github.com/patch-gg/pixelfx)
   (`node_modules/pixelfx`).
-- **Sprites y audio**: generados por scripts propios de este repo.
+- **Sprites y audio**: generados por scripts propios de este repo. La música
+  se compone por secciones (no un loop corto): stage1 ~59 s con ocho secciones
+  de acordes/motivos distintos y title ~30 s en tres pasadas con capas
+  acumulativas; regenerar con `gen_audio.gd`.
 - **Fuente**: Press Start 2P (SIL OFL).
 - Para añadir assets free de itch.io (tag *Godot*), colócalos en
   `assets/` y registra las escenas/hojas en los scripts correspondientes;
