@@ -86,8 +86,13 @@ func _check_phase() -> void:
 		Juice.flash(Color(1.0, 0.6, 0.2), 0.3, 0.2)
 		AudioManager.play_sfx("phase", -4.0)
 
+## Attack cycle: aimed burst, downward fan, laser volley. The old pattern 2
+## (expanding ring) was removed on playtest feedback: its radial bolts swept
+## horizontally across the player's row and made the final boss too hard.
+const PATTERN_COUNT := 3
+
 func _run_pattern() -> void:
-	_pattern = (_pattern + 1) % 4
+	_pattern = (_pattern + 1) % PATTERN_COUNT
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	match _pattern:
 		0:  # aimed burst
@@ -97,17 +102,14 @@ func _run_pattern() -> void:
 					_shoot(base_dir.rotated(randf_range(-0.07, 0.07)), 130.0 + 12.0 * float(phase), "bolt")
 			_attack_timer = 1.5 - 0.25 * float(phase)
 		1:  # downward fan
+			# Spread capped at +-45 degrees: the old +-1.1 rad edges flew
+			# near-horizontal across the player's row (playtest: too hard).
 			var n := 3 + phase
 			for i in n:
-				var a := lerpf(-1.1, 1.1, float(i) / float(n - 1))
+				var a := lerpf(-0.78, 0.78, float(i) / float(n - 1))
 				_shoot(Vector2.DOWN.rotated(a), 95.0 + 9.0 * float(phase), "bolt")
 			_attack_timer = 1.7 - 0.25 * float(phase)
-		2:  # expanding ring
-			var count := 8 + 4 * phase
-			for i in count:
-				_shoot(Vector2.from_angle(TAU * float(i) / float(count) + _t), 82.0 + 6.0 * float(phase), "bolt")
-			_attack_timer = 2.0 - 0.3 * float(phase)
-		3:  # laser volley
+		2:  # laser volley
 			if player != null:
 				var dir := (player.global_position - global_position).normalized()
 				var shots := 2 + phase

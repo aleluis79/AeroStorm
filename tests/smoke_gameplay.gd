@@ -46,10 +46,15 @@ func run() -> void:
 	check(not (boom as FxPlayer).is_in_use(), "big_explosion capped to MAX_ONE_SHOT")
 	check(not (boom as FxPlayer).visible, "released one-shot hides itself (no frozen frame)")
 	main.call("_start_run")
+	# Sample instead of checking the 10s mark: the player's autofire may have
+	# cleared every spawned enemy by then (seed-dependent flake).
+	var saw_enemies := false
 	for _i in 600:
+		if not get_nodes_in_group("enemies").is_empty():
+			saw_enemies = true
 		await physics_frame
 	var enemies := get_nodes_in_group("enemies")
-	check(not enemies.is_empty(), "enemies spawned within 10s")
+	check(saw_enemies, "enemies spawned within 10s")
 	var bullets := get_nodes_in_group("player_bullets")
 	check(not bullets.is_empty(), "player autofire spawns bullets")
 	# Pause must actually freeze the world: main is PROCESS_MODE_ALWAYS and
@@ -85,6 +90,30 @@ func run() -> void:
 				break
 			await physics_frame
 		check(int(boss_ref.get("state")) == 1, "boss reaches FIGHT state")
+		# The expanding ring (true-horizontal star sweeps) was removed: drive
+		# the pattern cycle directly and assert nothing flies near-horizontal.
+		# The fan's 63-degree edges are diagonal by design and must pass.
+		var sample_player := get_first_node_in_group("player") as Node
+		if sample_player != null:
+			sample_player.set("_invuln_timer", 10.0)  # extra patterns must not hurt
+		for old in get_nodes_in_group("enemy_bullets"):
+			old.queue_free()
+		var horizontal_seen := false
+		for _i in 3:
+			boss_ref.call("_run_pattern")
+			for _j in 2:
+				await physics_frame
+			for b in get_nodes_in_group("enemy_bullets"):
+				# Only boss-spawned bullets (they spawn at the boss body);
+				# waves keep spawning enemies, whose aimed shots are not ours.
+				if (b.position - boss_ref.global_position).length() > 48.0:
+					continue
+				var v: Vector2 = b.velocity
+				if absf(v.x) > absf(v.y) * 2.0:
+					horizontal_seen = true
+		check(not horizontal_seen, "boss pattern cycle has no near-horizontal bullets (ring removed)")
+		if sample_player != null:
+			sample_player.set("_invuln_timer", 0.0)
 		boss_ref.call("take_damage", 99999.0, false)
 		for _i in 240:
 			await physics_frame
@@ -96,6 +125,12 @@ func run() -> void:
 	var player := get_first_node_in_group("player") as Node
 	check(player != null, "player exists")
 	if player != null:
+		# Death path is seed-dependent (leftover lives from the fight,
+		# leftover spawn invulnerability): normalize both so the checks are
+		# deterministic. take_damage ignores hits while invincible.
+		state.set("lives", 2)
+		if bool(player.get("invincible")):
+			player.call("_end_invuln")
 		player.call("take_damage")
 		check(bool(player.get("alive")) == false, "player dies on hit")
 		for _i in 120:
