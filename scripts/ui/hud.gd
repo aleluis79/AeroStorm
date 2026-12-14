@@ -21,6 +21,7 @@ var _boss_bg: ColorRect
 var _boss_fill: ColorRect
 var _boss_label: Label
 var _pause_label: Label
+var _pause_menu: Label
 var _toast_label: Label
 var _toast_tween: Tween
 var _score_sys: ScoreSystem
@@ -116,14 +117,22 @@ func _build() -> void:
 	_boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_label.visible = false
 	_pause_label = _label(12, Color.WHITE)
-	_pause_label.position = Vector2(0, 240)
+	_pause_label.position = Vector2(0, 228)
 	_pause_label.size = Vector2(W, 16)
 	_pause_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pause_label.visible = false
+	# Pause doubles as the exit menu: the quit option has to be visible
+	# where the player looks for it, not hidden in a README.
+	_pause_menu = _label(8, Color(0.75, 0.78, 0.9))
+	_pause_menu.position = Vector2(0, 252)
+	_pause_menu.size = Vector2(W, 24)
+	_pause_menu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pause_menu.text = "P/ESC RESUME - T TITLE\nQ QUIT GAME"
+	_pause_menu.visible = false
 	# Short-lived status feedback (fullscreen on/off) so a WM that ignores
 	# the request is still diagnosable from a screenshot.
 	_toast_label = _label(8, Color(0.7, 1.0, 0.7))
-	_toast_label.position = Vector2(0, 258)
+	_toast_label.position = Vector2(0, 288)
 	_toast_label.size = Vector2(W, 10)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.modulate.a = 0.0
@@ -195,6 +204,7 @@ func _show_banner(text: String) -> void:
 
 func show_pause(visible: bool) -> void:
 	_pause_label.visible = visible
+	_pause_menu.visible = visible
 	_pause_label.text = "PAUSED"
 
 func show_toast(text: String) -> void:

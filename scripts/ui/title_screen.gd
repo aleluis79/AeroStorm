@@ -39,6 +39,7 @@ func _build() -> void:
 	_label(8, Color(0.75, 0.78, 0.9), 300).text = "ARROWS/WASD MOVE"
 	_label(8, Color(0.75, 0.78, 0.9), 314).text = "SHIFT FOCUS - SPACE BOMB"
 	_label(8, Color(0.55, 0.58, 0.75), 340).text = "M MUTE - F FULLSCREEN - P PAUSE"
+	_label(8, Color(0.55, 0.58, 0.75), 354).text = "Q QUIT GAME"
 	_label(8, Color(0.4, 0.42, 0.6), 470).text = "AERO STORM v1.0"
 
 func _process(delta: float) -> void:

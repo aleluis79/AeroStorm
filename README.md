@@ -24,6 +24,8 @@ Ventana 576x1024 (viewport interno 288x512, pixel art con filtro nearest).
 | Focus (precisión) | Shift | R1/R2 |
 | Bomba | Espacio / X / clic | A / B |
 | Pausa | P / Esc | Start |
+| Salir del juego | Q (en título, pausa o game over) | — |
+| Volver al título | T (en pausa o game over) | — |
 | Confirmar | Enter / Espacio | A |
 | Mute | M | — |
 | Fullscreen | F11 / Alt+Enter / F | — |
@@ -95,6 +97,7 @@ godot --headless --path . --script res://tools/inspect_png.gd -- /tmp/shot.png  
 godot --path . --script res://tools/probe_keys.gd    # pausa/fullscreen end-to-end
 godot --path . --script res://tools/probe_boom2.gd   # ciclo de vida de explosiones
 godot --headless --path . --script res://tools/probe_blob.gd -- /tmp/shot.png  # blobs de una captura
+godot --path . --script res://tools/probe_quit.gd  # salir al titulo/exit end-to-end
 ```
 
 `capture.gd`, `probe_keys.gd` y `probe_boom2.gd` necesitan display

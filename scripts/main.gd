@@ -21,6 +21,9 @@ var _paused := false
 var _was_focused := false
 var _fs_check := 0.0
 var _fs_want := false
+## Test seam: when set, _quit_game() calls it instead of exiting the
+## process (headless smoke asserts the quit path without quitting).
+var quit_handler: Callable
 
 func _ready() -> void:
 	# main stays ALWAYS so it can receive the unpause key while paused, but
@@ -61,7 +64,7 @@ func _build_over_panel() -> void:
 	_over_score = _panel_label(font, 10, Color.WHITE, 170)
 	_over_best = _panel_label(font, 8, Color(1.0, 0.85, 0.3), 196)
 	_over_prompt = _panel_label(font, 8, Color.WHITE, 240)
-	_over_prompt.text = "PRESS ENTER"
+	_over_prompt.text = "ENTER TITLE - R RETRY - Q QUIT"
 	_over_panel.visible = false
 	add_child(_over_panel)
 
@@ -94,6 +97,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and GameState.state == GameState.State.PLAYING:
 		_set_paused(not _paused)
 		get_viewport().set_input_as_handled()
+	if event.is_action_pressed("quit_game"):
+		_try_quit()
+	if event.is_action_pressed("to_title") and (get_tree().paused or GameState.state == GameState.State.GAME_OVER):
+		_to_title()
 	if event.is_action_pressed("confirm") and GameState.state == GameState.State.GAME_OVER:
 		_to_title()
 	if event.is_action_pressed("restart") and GameState.state != GameState.State.TITLE:
@@ -149,6 +156,19 @@ func _set_paused(value: bool) -> void:
 	get_tree().paused = value
 	_hud.show_pause(value)
 
+## Quit is only honoured where the game is not running mid-flight: title,
+## pause menu or game over. A stray Q during a run must never kill the app.
+func _try_quit() -> void:
+	if GameState.state == GameState.State.PLAYING and not get_tree().paused:
+		return
+	_quit_game()
+
+func _quit_game() -> void:
+	if quit_handler.is_valid():
+		quit_handler.call()
+		return
+	get_tree().quit()
+
 func _start_run() -> void:
 	GameState.start_run(randi())
 	_clear_world()
@@ -173,6 +193,9 @@ func _to_title() -> void:
 	_over_panel.visible = false
 	_hud.visible = false
 	_title.visible = true
+	_paused = false
+	get_tree().paused = false
+	_hud.show_pause(false)
 	AudioManager.stop_music()
 
 func _on_game_over(final_score: int) -> void:

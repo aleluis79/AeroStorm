@@ -5,6 +5,21 @@
 extends SceneTree
 
 var failed := 0
+var quit_calls := 0
+
+func _on_quit() -> void:
+	quit_calls += 1
+
+## Feeds a key straight into Main's handler: in headless runs the OS input
+## pipeline is not exercised (probe_keys covers it with a display), and
+## calling the handler keeps the assert about *our* gating logic.
+func _press_key(main: Node, physical: int) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = physical
+	ev.pressed = true
+	main.call("_unhandled_input", ev)
+	for _i in 3:
+		await physics_frame
 
 func _initialize() -> void:
 	await run()
@@ -157,4 +172,19 @@ func run() -> void:
 			await physics_frame
 		var psh: Variant = player2.get("_shield_fx")
 		check(psh == null or not (psh as FxPlayer).is_in_use(), "player shield released on death")
+	# Quit option: gated while a run is live, honoured from the pause menu
+	# and from the title; T from pause returns to the title unpaused.
+	main.set("quit_handler", Callable(self, "_on_quit"))
+	main.call("_start_run")
+	await _press_key(main, 81)
+	check(quit_calls == 0, "quit key is gated while a run is live")
+	main.call("_set_paused", true)
+	await _press_key(main, 81)
+	check(quit_calls == 1, "quit key exits from the pause menu")
+	await _press_key(main, 84)
+	check(not paused, "T from pause unpauses")
+	check(int(state.get("state")) == 0, "T from pause returns to TITLE")
+	check(bool(main.get("_title").visible), "title visible after T from pause")
+	await _press_key(main, 81)
+	check(quit_calls == 2, "quit key works on the title screen")
 	print("SMOKE: score=%d stage=%d enemies=%d" % [int(state.get("score_system").score), int(state.get("stage")), get_nodes_in_group("enemies").size()])
