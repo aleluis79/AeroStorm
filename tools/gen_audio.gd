@@ -146,12 +146,17 @@ const _CHORD_SETS: Array = [
 ]
 ## Which chord set each of the eight sections uses.
 const _SECTION_SETS: Array = [0, 1, 0, 2, 0, 1, 2, 1]
-## Lead motifs, 16 quarter notes = 4 bars each.
-const _MOTIFS: Array = [
-	[69, 72, 76, 72, 65, 69, 72, 69, 67, 71, 74, 71, 67, 71, 74, 77],
-	[74, 71, 67, 64, 69, 72, 76, 79, 77, 74, 71, 67, 72, 71, 69, 67],
-	[65, 69, 72, 77, 76, 72, 69, 65, 67, 72, 76, 79, 77, 76, 72, 67],
-	[69, 74, 77, 81, 79, 77, 74, 72, 71, 74, 79, 83, 81, 79, 77, 76],
+## Lead contours as [triad-index, octave] pairs, 4 quarter notes per bar.
+## Motifs are built FROM each bar's chord (not fixed note arrays over
+## changing chords: the first cut had 26/32 bars clashing, tritones and
+## minor-ninths included - playtest called it "weird"). Contour variety
+## comes from picking the pattern per bar; the bright pass lifts everything
+## an octave instead of adding parallel-fifth counter-lines.
+const _LEAD_PATTERNS: Array = [
+	[[0, 0], [1, 0], [2, 0], [1, 0]],
+	[[2, 0], [1, 0], [0, 0], [1, 0]],
+	[[0, 1], [2, 0], [1, 1], [2, 0]],
+	[[1, 0], [2, 0], [0, 1], [2, 0]],
 ]
 ## Bass patterns as [step-in-bar, semitone] pairs, three styles.
 const _BASS_PATTERNS: Array = [
@@ -166,14 +171,14 @@ func _midi(m: int) -> float:
 func _music_stage1() -> PackedFloat32Array:
 	var step := 60.0 / 132.0 / 2.0
 	var bars := 32
-	var out := _mk(step * bars * 8 + 0.6)
+	var out := _mk(step * bars * 8 + 0.15)
 	var rng := _rng(9)
 	for bar in bars:
 		var sec := bar / 4
 		var s0 := bar * 8
 		var tri: Array = _CHORD_SETS[_SECTION_SETS[sec]][bar % 4]
 		_bass_bar(out, tri, s0, step, sec % 3)
-		_lead_bar(out, _MOTIFS[sec % 4], bar % 4, s0, step, sec >= 4)
+		_lead_bar(out, tri, bar % 4, s0, step, sec >= 4)
 		_drums_bar(out, s0, step, rng, bar)
 		if sec >= 4:
 			_arp_bar(out, tri, s0, step)
@@ -192,17 +197,12 @@ func _bass_bar(out: PackedFloat32Array, tri: Array, s0: int, step: float, style:
 		var semi: int = pair[1]
 		_bass_note(out, root + semi, (s0 + off) * step, step * 0.9)
 
-func _lead_bar(out: PackedFloat32Array, motif: Array, bar_in_sec: int, s0: int, step: float, bright: bool) -> void:
+func _lead_bar(out: PackedFloat32Array, tri: Array, bar_in_sec: int, s0: int, step: float, bright: bool) -> void:
+	var pat: Array = _LEAD_PATTERNS[bar_in_sec % 4]
+	var lift := 12 if bright else 0
 	for q in 4:
-		var m: int = motif[bar_in_sec * 4 + q]
-		# Second pass lifts the phrase end an octave: same material, new colour.
-		if bright and q == 3:
-			m += 12
-		_lead_note(out, m, (s0 + q * 2) * step, step * 1.6)
-	if bright:
-		# Counter-line a fifth above on the off-beats keeps repeats distinct.
-		for q in [1, 3]:
-			_lead_note(out, motif[bar_in_sec * 4 + q] + 7, (s0 + q * 2 + 1) * step, step * 0.8)
+		var m: int = tri[pat[q][0]] + 12 * pat[q][1] + lift
+		_lead_note(out, m, (s0 + q * 2) * step, step * 1.7)
 
 func _drums_bar(out: PackedFloat32Array, s0: int, step: float, rng: RandomNumberGenerator, bar: int) -> void:
 	_tone(out, 150.0, 40.0, s0 * step, 0.12, 0.5, 1, 12.0)  # kick
@@ -220,12 +220,13 @@ func _arp_bar(out: PackedFloat32Array, tri: Array, s0: int, step: float) -> void
 		_tone(out, _midi(m), _midi(m), (s0 + i) * step, step * 0.8, 0.05, 2, 4.0)
 
 func _bass_note(out: PackedFloat32Array, m: int, t0: float, dur: float) -> void:
-	_tone(out, _midi(m), _midi(m), t0, dur, 0.22, 0, 2.0)
-	_tone(out, _midi(m - 12), _midi(m - 12), t0, dur, 0.12, 1, 2.0)
+	_tone(out, _midi(m), _midi(m), t0, dur, 0.18, 0, 2.0)
+	_tone(out, _midi(m - 12), _midi(m - 12), t0, dur, 0.1, 1, 2.0)
 
 func _lead_note(out: PackedFloat32Array, m: int, t0: float, dur: float) -> void:
-	_tone(out, _midi(m), _midi(m), t0, dur, 0.14, 2, 3.0)
-	_tone(out, _midi(m), _midi(m), t0 + 0.02, dur, 0.05, 2, 3.0)
+	# Tighter decay than before: the old smearing legato muddied the melody.
+	_tone(out, _midi(m), _midi(m), t0, dur, 0.14, 2, 6.0)
+	_tone(out, _midi(m), _midi(m), t0 + 0.02, dur, 0.05, 2, 6.0)
 
 ## Title theme: 96 steps (~30 s) in three passes that add layers instead of
 ## restarting: arpeggio only, then bells, then an octave shimmer.
