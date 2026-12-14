@@ -115,9 +115,21 @@ func run() -> void:
 		if sample_player != null:
 			sample_player.set("_invuln_timer", 0.0)
 		boss_ref.call("take_damage", 99999.0, false)
-		for _i in 240:
-			await physics_frame
+	var t0 := 0.0
+	for _i in 300:
+		if int(state.get("stage")) == 2:
+			t0 = float(state.get("run_time"))
+			break
+		await physics_frame
 	check(int(state.get("stage")) == 2, "stage advanced to 2 after boss death (got %d)" % int(state.get("stage")))
+	# Stage timelines are stage-relative but GameState.run_time is the whole
+	# run: without the per-stage offset every stage-2 event (boss included)
+	# dispatches in the first frame. The first wave lands at stage time
+	# 1.4s, so 50 frames (~0.83s) after entry the field must still be empty.
+	for _i in 50:
+		await physics_frame
+	check(get_nodes_in_group("enemies").is_empty(), "stage 2 paces its first wave (no one-frame flood)")
+	check(t0 > 0.0, "stage transition observed while sampling")
 	check(not is_instance_valid(boss_ref), "boss removed after death")
 	if is_instance_valid(boss_ref):
 		print("DEBUG boss state=%s hp=%s tree=%s" % [str(boss_ref.get("state")), str(boss_ref.get("hp")), str(boss_ref.is_inside_tree())])

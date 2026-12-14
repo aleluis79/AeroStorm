@@ -15,6 +15,10 @@ var _pending: Array[Dictionary] = []   # delayed per-slot spawns
 var _boss: Boss = null
 var _stage := 1
 var _clearing := false
+## GameState.run_time is the whole-run clock; timeline() times are relative
+## to the stage. Without this offset every stage-2 event (t <= run_time)
+## dispatches in one frame: the flood the playtest reported.
+var _stage_start_t := 0.0
 
 @onready var entities: Node2D = get_parent().get_node("Entities") as Node2D
 
@@ -28,6 +32,7 @@ func start_stage(stage_number: int) -> void:
 	GameState.stage_changed.emit(stage_number)
 	_clearing = false
 	_pending.clear()
+	_stage_start_t = GameState.run_time
 	_gen = WaveGenerator.new(GameState.run_seed + stage_number * 101)
 	events = _gen.timeline(stage_number)
 
@@ -35,7 +40,7 @@ func _physics_process(delta: float) -> void:
 	if GameState.state != GameState.State.PLAYING:
 		return
 	if not events.is_empty():
-		var t := GameState.run_time
+		var t := GameState.run_time - _stage_start_t
 		while not events.is_empty() and float(events[0]["t"]) <= t:
 			_dispatch(events.pop_front())
 	for i in range(_pending.size() - 1, -1, -1):
@@ -107,7 +112,10 @@ func _on_boss_defeated() -> void:
 	await get_tree().create_timer(2.4, true, false, true).timeout
 	if GameState.state != GameState.State.PLAYING:
 		return
-	var time_bonus := maxi(0, 90 - int(GameState.run_time)) * 10
+	# Bonus rewards clearing the stage fast, so measure against the stage
+	# clock, not the whole run (after 90 s of run time the run clock
+	# always yields zero).
+	var time_bonus := maxi(0, 90 - int(GameState.run_time - _stage_start_t)) * 10
 	if time_bonus > 0:
 		GameState.score_system.add_bonus(time_bonus)
 	EventBus.stage_cleared.emit(_stage)
