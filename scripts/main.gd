@@ -175,7 +175,11 @@ func _start_run() -> void:
 	_player = PlayerScene.instantiate()
 	_player.position = Vector2(144.0, 468.0)
 	_player.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(_player)
+	# The player lives in the Entities container, not in Main: Main is
+	# PROCESS_MODE_ALWAYS, so bullets parented to it (the player fires into
+	# get_parent()) would keep flying during pause, and _clear_world() only
+	# frees the container's children.
+	_entities.add_child(_player)
 	_hud.visible = true
 	_hud.bind_score(GameState.score_system)
 	_title.visible = false
@@ -207,8 +211,8 @@ func _on_game_over(final_score: int) -> void:
 	_over_panel.visible = true
 
 func _clear_world() -> void:
+	# The player is parented to _entities too, so one pass frees everything,
+	# including the player's in-flight bullets.
 	for child in _entities.get_children():
 		child.queue_free()
-	if _player != null and is_instance_valid(_player):
-		_player.queue_free()
 	_player = null

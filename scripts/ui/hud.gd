@@ -48,8 +48,13 @@ func _ready() -> void:
 	_hide_boss()
 
 ## (Re)binds to the run's ScoreSystem; called by Main after start_run.
+## Also resets the readouts: a fresh ScoreSystem emits nothing until the
+## first kill, so the previous run's score and multiplier would otherwise
+## linger on screen.
 func bind_score(sys: ScoreSystem) -> void:
 	_score_sys = sys
+	_score_label.text = str(sys.score)
+	_on_chain(0, 1.0)
 	sys.score_changed.connect(func(v: int): _score_label.text = str(v))
 	sys.chain_changed.connect(_on_chain)
 
@@ -179,6 +184,10 @@ func _on_boss_spawned(boss: Node) -> void:
 	_boss_fill.visible = true
 	_boss_label.visible = true
 	_boss_label.text = "WARNING - BOSS"
+	# The boss emits its full-hp hp_changed in _ready(), before we connect
+	# to it here (boss_spawned fires when it reaches FIGHT), so reset the
+	# bar or it keeps the previous boss's leftover width.
+	_boss_fill.size.x = 198.0
 	if boss.has_signal("hp_changed"):
 		boss.hp_changed.connect(_on_boss_hp)
 

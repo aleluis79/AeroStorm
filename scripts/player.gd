@@ -101,7 +101,7 @@ func _fire_volley() -> void:
 		b.damage = shot["damage"]
 		b.kind = "bolt"
 		b.velocity = Vector2.UP.rotated(float(shot["angle"]) * angle_scale) * float(shot["speed"])
-		# Bullets parent to the scene root (at origin), so global == local.
+		# Bullets parent to the Entities container (at origin), so global == local.
 		b.position = nose + shot["offset"]
 		parent.add_child(b)
 	AudioManager.play_sfx("shoot", -9.0, randf_range(0.94, 1.06))
@@ -199,3 +199,9 @@ func _release_shield() -> void:
 	if _shield_fx != null and is_instance_valid(_shield_fx):
 		_shield_fx.stop_and_release()
 	_shield_fx = null
+
+## The player can be freed while its spawn shield is still looping (restart
+## with R, back to title): release it or the FxPlayer would spin forever at
+## the last position, and repeated restarts would pile shields up on screen.
+func _exit_tree() -> void:
+	_release_shield()

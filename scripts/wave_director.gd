@@ -125,5 +125,9 @@ func _on_boss_defeated() -> void:
 	start_stage(_stage)
 
 func _clear_stage_entities() -> void:
+	# The player lives in this container too (so its bullets freeze with the
+	# world on pause and get cleared with it), but it must survive the stage
+	# transition: only enemies, bullets and pickups are cleared.
 	for child in entities.get_children():
-		child.queue_free()
+		if not child.is_in_group("player"):
+			child.queue_free()
