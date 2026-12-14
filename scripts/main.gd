@@ -21,16 +21,24 @@ var _paused := false
 var _was_focused := false
 
 func _ready() -> void:
+	# main stays ALWAYS so it can receive the unpause key while paused, but
+	# process_mode is INHERITED: every child would also run during pause and
+	# the world would never freeze. World containers are explicitly PAUSABLE.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_camera = ShakeCamera.new()
 	_camera.position = Vector2(W * 0.5, 256.0)  # center the 288x512 playfield
+	_camera.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_camera)
 	Juice.camera = _camera
-	add_child(Background.new())
+	var bg := Background.new()
+	bg.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(bg)
 	_entities = Node2D.new()
 	_entities.name = "Entities"
+	_entities.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_entities)
 	_director = WaveDirector.new()
+	_director.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_director)
 	_hud = HUD.new()
 	add_child(_hud)
@@ -118,6 +126,7 @@ func _start_run() -> void:
 	_clear_world()
 	_player = PlayerScene.instantiate()
 	_player.position = Vector2(144.0, 468.0)
+	_player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_player)
 	_hud.visible = true
 	_hud.bind_score(GameState.score_system)

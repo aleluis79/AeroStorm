@@ -52,6 +52,23 @@ func run() -> void:
 	check(not enemies.is_empty(), "enemies spawned within 10s")
 	var bullets := get_nodes_in_group("player_bullets")
 	check(not bullets.is_empty(), "player autofire spawns bullets")
+	# Pause must actually freeze the world: main is PROCESS_MODE_ALWAYS and
+	# process_mode is inherited, so every world container must be PAUSABLE.
+	var player_ref: Node = get_nodes_in_group("player")[0]
+	main.call("_set_paused", true)
+	for _i in 3:
+		await physics_frame
+	check(paused, "pause sets the tree paused")
+	var frozen_player: Vector2 = player_ref.position
+	var frozen_enemy: Vector2 = enemies[0].position
+	for _i in 30:
+		await physics_frame
+	check(player_ref.position == frozen_player, "pause freezes the player")
+	check(enemies[0].position == frozen_enemy, "pause freezes enemies")
+	main.call("_set_paused", false)
+	for _i in 10:
+		await physics_frame
+	check(enemies[0].position != frozen_enemy, "resume unfreezes enemies")
 	var state: Node = gs()
 	check(int(state.get("score_system").score) >= 0, "score system alive")
 	# Fast-forward to the boss event.

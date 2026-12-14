@@ -34,7 +34,9 @@ func _process(_delta: float) -> void:
 			_die_at.erase(p)
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Pooled FxPlayers are children: PAUSABLE freezes in-flight effects while
+	# the tree is paused instead of letting them animate behind the overlay.
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 
 func sheet(sheet_id: String) -> FxSheet:
 	if _sheets.has(sheet_id):
