@@ -1,0 +1,24 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      pixelfx:
+        specifier: github:patch-gg/pixelfx
+        version: https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826
+
+packages:
+
+  pixelfx@https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826:
+    resolution: {gitHosted: true, integrity: sha512-5MYHmpUWphnhc6wcWjcWZhGALXTie/Es1/CSdBtwaSD0yvY64PbmQU47Bgpnmwq2+AEpZnYI8CvmzONe/QVUDw==, tarball: https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826}
+    version: 0.3.1
+    engines: {node: '>=18'}
+
+snapshots:
+
+  pixelfx@https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826: {}

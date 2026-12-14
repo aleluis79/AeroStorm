@@ -1,0 +1,80 @@
+## Autoload: spawns and pools FX players for every pixelfx / generated sheet.
+## Usage: FxManager.spawn("plasma_explosion", pos) or with options
+## {scale, rotation, z_index}. Returns the FxPlayer (null if the sheet is
+## missing) so owners can steer or stop looping effects.
+extends Node
+
+const FX_DIR := "res://assets/fx/"
+const MAX_ACTIVE := 96
+
+var _sheets: Dictionary = {}          # id -> FxSheet
+var _pool: Dictionary = {}            # id -> Array[FxPlayer] (released)
+var _active: Array[FxPlayer] = []
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+func sheet(sheet_id: String) -> FxSheet:
+	if _sheets.has(sheet_id):
+		return _sheets[sheet_id]
+	var json_path := FX_DIR + sheet_id + ".json"
+	var png_path := FX_DIR + sheet_id + ".png"
+	var s: FxSheet = null
+	if ResourceLoader.exists(json_path) and ResourceLoader.exists(png_path):
+		s = FxSheet.load_sheet(json_path, png_path)
+		if s.frames_ok():
+			_sheets[sheet_id] = s
+		else:
+			s = null
+	else:
+		push_warning("FxManager: sheet '%s' not found" % sheet_id)
+	_sheets[sheet_id] = s if s != null else FxSheet.new()  # cache the miss
+	return _sheets[sheet_id]
+
+func spawn(sheet_id: String, pos: Vector2, opts: Dictionary = {}) -> FxPlayer:
+	var s := sheet(sheet_id)
+	if s == null or not s.frames_ok():
+		return null
+	var p := _acquire(sheet_id)
+	if p == null:
+		return null
+	p.setup(s)
+	p.z_index = int(opts.get("z_index", 10))
+	p.play_at(pos, opts.get("scale", Vector2.ONE), float(opts.get("rotation", 0.0)))
+	_active.append(p)
+	return p
+
+## Spawns several one-shots with a per-instance delay handled by the caller.
+func spawn_many(sheet_id: String, positions: Array, opts: Dictionary = {}) -> void:
+	for pos: Vector2 in positions:
+		spawn(sheet_id, pos, opts)
+
+func _acquire(sheet_id: String) -> FxPlayer:
+	var pool: Array = _pool.get(sheet_id, [])
+	while not pool.is_empty():
+		var p: FxPlayer = pool.pop_back()
+		if is_instance_valid(p) and not p.is_in_use():
+			return p
+	# Steal the oldest active player when the cap is hit.
+	if _active.size() >= MAX_ACTIVE:
+		var oldest: FxPlayer = _active.pop_front()
+		if is_instance_valid(oldest):
+			oldest.stop_and_release()
+	var p2 := FxPlayer.new()
+	p2.finished_playing.connect(_on_finished.bind(p2, sheet_id))
+	add_child(p2)
+	return p2
+
+func _on_finished(p: FxPlayer, sheet_id: String) -> void:
+	if not is_instance_valid(p):
+		return
+	_active.erase(p)
+	var pool: Array = _pool.get(sheet_id, [])
+	pool.append(p)
+	_pool[sheet_id] = pool
+
+func clear_all() -> void:
+	for p: FxPlayer in _active.duplicate():
+		if is_instance_valid(p):
+			p.stop_and_release()
+			_active.erase(p)

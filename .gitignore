@@ -1,0 +1,10 @@
+# Godot
+.godot/
+export.cfg
+export_presets.cfg
+
+# Node / pixelfx tooling
+node_modules/
+
+# OS
+.DS_Store

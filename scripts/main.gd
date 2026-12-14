@@ -1,0 +1,132 @@
+## Root orchestrator: builds the scene tree in code, runs the
+## TITLE -> PLAYING -> GAME_OVER state machine and owns the global keys
+## (pause, mute, fullscreen, screenshot, restart).
+extends Node2D
+
+const PlayerScene := preload("res://scenes/player.tscn")
+const FONT_PATH := "res://assets/fonts/PressStart2P-Regular.ttf"
+const W := 288.0
+
+var _camera: ShakeCamera
+var _entities: Node2D
+var _hud: HUD
+var _title: TitleScreen
+var _player: Player
+var _director: WaveDirector
+var _over_panel: Control
+var _over_score: Label
+var _over_best: Label
+var _over_prompt: Label
+var _paused := false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_camera = ShakeCamera.new()
+	_camera.position = Vector2(W * 0.5, 256.0)  # center the 288x512 playfield
+	add_child(_camera)
+	Juice.camera = _camera
+	add_child(Background.new())
+	_entities = Node2D.new()
+	_entities.name = "Entities"
+	add_child(_entities)
+	_director = WaveDirector.new()
+	add_child(_director)
+	_hud = HUD.new()
+	add_child(_hud)
+	_title = TitleScreen.new()
+	_title.start_pressed.connect(_start_run)
+	add_child(_title)
+	_build_over_panel()
+	EventBus.game_over.connect(_on_game_over)
+
+func _build_over_panel() -> void:
+	_over_panel = Control.new()
+	_over_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.0, 0.02, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_over_panel.add_child(dim)
+	var font: Font = load(FONT_PATH)
+	_over_score = _panel_label(font, 10, Color.WHITE, 170)
+	_over_best = _panel_label(font, 8, Color(1.0, 0.85, 0.3), 196)
+	_over_prompt = _panel_label(font, 8, Color.WHITE, 240)
+	_over_prompt.text = "PRESS ENTER"
+	_over_panel.visible = false
+	add_child(_over_panel)
+
+func _panel_label(font: Font, size: int, color: Color, y: float) -> Label:
+	var l := Label.new()
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.position = Vector2(0, y)
+	l.size = Vector2(W, size + 6)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_over_panel.add_child(l)
+	return l
+
+func _process(_delta: float) -> void:
+	if Input.is_action_just_pressed("mute"):
+		AudioManager.toggle_mute()
+	if Input.is_action_just_pressed("fullscreen"):
+		var mode := DisplayServer.window_get_mode()
+		if mode == DisplayServer.WINDOW_MODE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		else:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if Input.is_action_just_pressed("screenshot"):
+		var img := get_viewport().get_texture().get_image()
+		img.save_png("user://screenshot_%d.png" % Time.get_ticks_msec())
+	if Input.is_action_just_pressed("pause") and GameState.state == GameState.State.PLAYING:
+		_paused = not _paused
+		get_tree().paused = _paused
+		_hud.show_pause(_paused)
+	if Input.is_action_just_pressed("confirm") and GameState.state == GameState.State.GAME_OVER:
+		_to_title()
+	if Input.is_action_just_pressed("restart") and GameState.state != GameState.State.TITLE:
+		_start_run()
+
+func _physics_process(delta: float) -> void:
+	if get_tree().paused:
+		return
+	if GameState.state == GameState.State.PLAYING:
+		GameState.score_system.update(delta)
+
+func _start_run() -> void:
+	GameState.start_run(randi())
+	_clear_world()
+	_player = PlayerScene.instantiate()
+	_player.position = Vector2(144.0, 468.0)
+	add_child(_player)
+	_hud.visible = true
+	_hud.bind_score(GameState.score_system)
+	_title.visible = false
+	_over_panel.visible = false
+	_paused = false
+	get_tree().paused = false
+	_director.start_stage(1)
+	EventBus.stage_started.emit(1)
+	AudioManager.play_music("stage1")
+
+func _to_title() -> void:
+	GameState.set_state(GameState.State.TITLE)
+	_clear_world()
+	_over_panel.visible = false
+	_hud.visible = false
+	_title.visible = true
+	AudioManager.stop_music()
+
+func _on_game_over(final_score: int) -> void:
+	var stats := SaveSystem.record_run(final_score, GameState.score_system.chain_max, GameState.stage)
+	GameState.set_state(GameState.State.GAME_OVER)
+	AudioManager.stop_music()
+	_over_score.text = "SCORE %08d" % final_score
+	_over_best.text = "BEST %08d  CHAIN x%d" % [int(stats["best_score"]), int(stats["best_chain"])]
+	_over_panel.visible = true
+
+func _clear_world() -> void:
+	for child in _entities.get_children():
+		child.queue_free()
+	if _player != null and is_instance_valid(_player):
+		_player.queue_free()
+	_player = null

@@ -1,0 +1,1 @@
+{"frames":[{"duration":125,"frame":{"h":12,"w":12,"x":0,"y":0}},{"duration":125,"frame":{"h":12,"w":12,"x":12,"y":0}}],"meta":{"frameTags":[{"from":0,"name":"fly","to":1}],"image":"drone.png","pixelfx":{"fps":8,"frameSize":[12,12],"loop":true,"pivot":[6.0,6.0]}}}

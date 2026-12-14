@@ -1,0 +1,1 @@
+{"frames":[{"duration":166,"frame":{"h":14,"w":16,"x":0,"y":0}},{"duration":166,"frame":{"h":14,"w":16,"x":16,"y":0}}],"meta":{"frameTags":[{"from":0,"name":"fly","to":1}],"image":"gunship.png","pixelfx":{"fps":6,"frameSize":[16,14],"loop":true,"pivot":[8.0,7.0]}}}

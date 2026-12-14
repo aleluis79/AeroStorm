@@ -1,0 +1,1 @@
+{"frames":[{"duration":125,"frame":{"h":30,"w":48,"x":0,"y":0}},{"duration":125,"frame":{"h":30,"w":48,"x":48,"y":0}}],"meta":{"frameTags":[{"from":0,"name":"fly","to":1}],"image":"boss.png","pixelfx":{"fps":8,"frameSize":[48,30],"loop":true,"pivot":[24.0,15.0]}}}

@@ -1,0 +1,1 @@
+{"frames":[{"duration":125,"frame":{"h":14,"w":14,"x":0,"y":0}},{"duration":125,"frame":{"h":14,"w":14,"x":14,"y":0}}],"meta":{"frameTags":[{"from":0,"name":"fly","to":1}],"image":"weaver.png","pixelfx":{"fps":8,"frameSize":[14,14],"loop":true,"pivot":[7.0,7.0]}}}

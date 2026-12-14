@@ -1,0 +1,102 @@
+# AERO STORM
+
+Shmup vertical arcade estilo *Aero Fighters* hecho con **Godot 4.7**, 100%
+código y assets generados o libres: pixelfx para los VFX, pixel art original
+generado por script con paleta unificada y audio chiptune sintetizado.
+
+![viewport](assets/sprites/player.png)
+
+## Ejecutar
+
+```bash
+godot --path .                      # editor
+godot --path . res://scenes/main.tscn   # jugar
+```
+
+Ventana 576x1024 (viewport interno 288x512, pixel art con filtro nearest).
+
+## Controles
+
+| Acción | Teclado | Gamepad |
+|---|---|---|
+| Mover | WASD / flechas | stick izquierdo / cruz |
+| Disparo | automático | automático |
+| Focus (precisión) | Shift | R1/R2 |
+| Bomba | Espacio / X / clic | A / B |
+| Pausa | P / Esc | Start |
+| Confirmar | Enter / Espacio | A |
+| Mute | M | — |
+| Fullscreen | F11 | — |
+| Captura PNG | F12 | — |
+
+## Mecánicas
+
+- **Chain de score**: cada kill dentro de 2.5 s sube el multiplicador
+  (+0.1, máx x10). Un hit del jugador lo rompe. Los gems y bonos de
+  tiempo puntúan con el multiplicador actual sin tocar el chain.
+- **Power-ups**: `POWER` sube el nivel de arma (4 niveles, misiles teledirigidos
+  desde el 3), `BOMB` da bomba extra, `GEM` da puntos. Imán a 64 px del jugador.
+- **Bomba**: limpia balas, daña todo en pantalla e invencibilidad breve
+  (shield pixelfx `divine_shield`).
+- **5 enemigos** con IA propia (drone, weaver, kamikaze que te persigue,
+  gunship en abanico, bomber con bombas pesadas) y **jefe por stage** con
+  3 fases y 4 patrones de ataque.
+- **Olas deterministas**: la misma semilla genera siempre el mismo timeline
+  (formaciones line/vee/column/sine_stream/pincer/burst).
+- **Records** persistentes en `user://aerostorm.cfg`.
+
+## Arquitectura
+
+```
+scripts/
+  autoload/    EventBus, GameState, AudioManager, FxManager, Juice
+  logic/       ScoreSystem, WeaponTable, EnemyStats, WaveGenerator,
+               SaveSystem  (puros, sin nodos, 100% testeados)
+  *.gd         entidades y sistemas de escena
+  ui/          HUD y TitleScreen construidos en código
+scenes/        player, bullet, enemy, boss, powerup, main
+assets/
+  fx/          hojas pixelfx (Aseprite JSON + PNG)
+  sprites/     hojas generadas por tools/gen_sprites.gd
+  audio/       SFX y música generados por tools/gen_audio.gd
+  fonts/       Press Start 2P (OFL)
+tests/         suite unitaria + smoke de gameplay headless
+tools/         generadores y captura visual (ver abajo)
+```
+
+Convenciones: tipado estático estricto, comunicación por señales
+(`EventBus`), nada de referencias cruzadas entre escenas, FX pooled
+(`FxManager`, máx 96 activos), hit-stop/shake/flash centralizados (`Juice`).
+
+## Tests
+
+```bash
+godot --headless --path . --script res://tests/test_runner.gd    # 588 asserts
+godot --headless --path . --script res://tests/smoke_gameplay.gd # run completo:
+                                                                 # spawn, boss,
+                                                                 # stage+, muerte
+```
+
+Ambos salen con código != 0 si algo falla (CI-ready).
+
+## Herramientas
+
+```bash
+godot --headless --path . --script res://tools/gen_sprites.gd  # regenera sprites
+godot --headless --path . --script res://tools/gen_audio.gd    # regenera audio
+godot --path . --script res://tools/capture.gd -- play /tmp/shot.png  # captura real
+godot --headless --path . --script res://tools/inspect_png.gd -- /tmp/shot.png  # QA ASCII
+```
+
+`capture.gd` necesita display (`DISPLAY=:0`); `inspect_png.gd` re-muestrea un
+PNG a ASCII para revisar composición sin ver la imagen.
+
+## Assets y licencias
+
+- **VFX**: hojas renderizadas con [pixelfx](https://github.com/patch-gg/pixelfx)
+  (`node_modules/pixelfx`).
+- **Sprites y audio**: generados por scripts propios de este repo.
+- **Fuente**: Press Start 2P (SIL OFL).
+- Para añadir assets free de itch.io (tag *Godot*), colócalos en
+  `assets/` y registra las escenas/hojas en los scripts correspondientes;
+  `SheetCache` y `FxManager` cargan cualquier hoja Aseprite-JSON compatible.
