@@ -56,4 +56,7 @@ func _on_animation_finished() -> void:
 	if not _in_use:
 		return
 	_in_use = false
+	# Hide here too: the pool release path does not touch visibility, and a
+	# finished one-shot left its last frame frozen on screen forever.
+	hide()
 	finished_playing.emit()

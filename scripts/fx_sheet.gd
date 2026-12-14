@@ -115,12 +115,18 @@ func anim_duration(anim_name := "") -> float:
 	var total := 0.0
 	for entry: Dictionary in anims[key]:
 		total += float(entry.get("duration", 0.033))
+	# One-shots are time-scaled to MAX_ONE_SHOT (see build_sprite_frames),
+	# so the effective duration is the capped one.
+	if not loop and total > MAX_ONE_SHOT:
+		return MAX_ONE_SHOT
 	return total
 
 ## Gameplay feel cap: pixelfx sheets can run for seconds (big_explosion is
 ## 217 frames ~ 7s); explosions must read as a punch, not a burn. One-shots
 ## are time-scaled down to MAX_ONE_SHOT seconds; loops keep native speed.
-const MAX_ONE_SHOT := 0.9
+## 2.0s keeps big_explosion readable (~108fps source over a 60Hz display)
+## while still cutting its native 7.2s burn by ~72%.
+const MAX_ONE_SHOT := 2.0
 
 ## Builds (and caches) SpriteFrames covering every animation in the sheet.
 func build_sprite_frames() -> SpriteFrames:
@@ -139,9 +145,12 @@ func build_sprite_frames() -> SpriteFrames:
 		var total := 0.0
 		for entry: Dictionary in entries:
 			total += float(entry.get("duration", 0.033))
-		var speed := fps
+		# set_animation_speed takes a MULTIPLIER over native frame speed
+		# (1.0 = as authored), not frames per second: compressing a 7.2s
+		# sheet into MAX_ONE_SHOT seconds means speed = total / MAX.
+		var speed := 1.0
 		if not loop and total > MAX_ONE_SHOT:
-			speed = fps * (total / MAX_ONE_SHOT)
+			speed = total / MAX_ONE_SHOT
 		sf.set_animation_speed(anim_name, speed)
 		for entry: Dictionary in entries:
 			var atlas: AtlasTexture = entry["atlas"]

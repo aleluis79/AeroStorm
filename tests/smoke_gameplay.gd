@@ -38,11 +38,13 @@ func run() -> void:
 	for _i in 4:
 		await physics_frame
 	check(not (shield as FxPlayer).is_in_use() and not fxm._active.has(shield), "shield releases on demand")
-	# Long sheets are time-capped: big_explosion (217 frames) must finish in ~1s.
+	# Long sheets are time-capped: big_explosion (217 frames) must finish in
+	# ~2s and hide itself on release (no frozen residue on screen).
 	var boom: Node = fxm.call("spawn", "big_explosion", Vector2(200.0, 200.0))
-	for _i in 75:
+	for _i in 150:
 		await physics_frame
 	check(not (boom as FxPlayer).is_in_use(), "big_explosion capped to MAX_ONE_SHOT")
+	check(not (boom as FxPlayer).visible, "released one-shot hides itself (no frozen frame)")
 	main.call("_start_run")
 	for _i in 600:
 		await physics_frame

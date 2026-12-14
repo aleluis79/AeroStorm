@@ -66,23 +66,34 @@ func _panel_label(font: Font, size: int, color: Color, y: float) -> Label:
 	_over_panel.add_child(l)
 	return l
 
-## Global keys are polled in _process (not _unhandled_input): action state is
-## updated by the Input singleton even if an event gets consumed elsewhere,
-## and main runs with PROCESS_MODE_ALWAYS so pause can be toggled off.
-func _process(_delta: float) -> void:
-	if Input.is_action_just_pressed("mute"):
+## Global keys are event-driven in _unhandled_input: one event fires the
+## handler exactly once (no double-toggle), and main runs with
+## PROCESS_MODE_ALWAYS so pause can be toggled off while paused.
+func _unhandled_input(event: InputEvent) -> void:
+	# Key auto-repeat (echo) would re-trigger "just pressed" actions every
+	# OS repeat tick, flip-flopping pause while the key is held.
+	if event is InputEventKey and event.echo:
+		return
+	if event.is_action_pressed("mute"):
 		AudioManager.toggle_mute()
-	if Input.is_action_just_pressed("fullscreen"):
+	if event.is_action_pressed("fullscreen"):
 		var mode := DisplayServer.window_get_mode()
 		if mode == DisplayServer.WINDOW_MODE_FULLSCREEN:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		else:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-	if Input.is_action_just_pressed("screenshot"):
+	if event.is_action_pressed("screenshot"):
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("user://screenshot_%d.png" % Time.get_ticks_msec())
-	if Input.is_action_just_pressed("pause") and GameState.state == GameState.State.PLAYING:
+	if event.is_action_pressed("pause") and GameState.state == GameState.State.PLAYING:
 		_set_paused(not _paused)
+		get_viewport().set_input_as_handled()
+	if event.is_action_pressed("confirm") and GameState.state == GameState.State.GAME_OVER:
+		_to_title()
+	if event.is_action_pressed("restart") and GameState.state != GameState.State.TITLE:
+		_start_run()
+
+func _process(_delta: float) -> void:
 	# Losing window focus pauses the run (alt-tab, notifications); regaining
 	# it never auto-unpauses so the player decides when to resume.
 	var focused := DisplayServer.window_is_focused()
@@ -90,10 +101,6 @@ func _process(_delta: float) -> void:
 			and GameState.state == GameState.State.PLAYING and not _paused:
 		_set_paused(true)
 	_was_focused = focused
-	if Input.is_action_just_pressed("confirm") and GameState.state == GameState.State.GAME_OVER:
-		_to_title()
-	if Input.is_action_just_pressed("restart") and GameState.state != GameState.State.TITLE:
-		_start_run()
 
 func _physics_process(delta: float) -> void:
 	if get_tree().paused:

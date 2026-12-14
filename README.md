@@ -86,10 +86,15 @@ godot --headless --path . --script res://tools/gen_sprites.gd  # regenera sprite
 godot --headless --path . --script res://tools/gen_audio.gd    # regenera audio
 godot --path . --script res://tools/capture.gd -- play /tmp/shot.png  # captura real
 godot --headless --path . --script res://tools/inspect_png.gd -- /tmp/shot.png  # QA ASCII
+godot --path . --script res://tools/probe_keys.gd    # pausa/fullscreen end-to-end
+godot --path . --script res://tools/probe_boom2.gd   # ciclo de vida de explosiones
 ```
 
-`capture.gd` necesita display (`DISPLAY=:0`); `inspect_png.gd` re-muestrea un
-PNG a ASCII para revisar composición sin ver la imagen.
+`capture.gd`, `probe_keys.gd` y `probe_boom2.gd` necesitan display
+(`DISPLAY=:0`); `inspect_png.gd` re-muestrea un PNG a ASCII para revisar
+composición sin ver la imagen. `probe_keys.gd` inyecta teclas sintéticas y
+verifica pausa (incluido auto-repeat/echo) y fullscreen; `probe_boom2.gd`
+imprime el timeline de frame/visibilidad/brillo de una `big_explosion`.
 
 ## Assets y licencias
 
