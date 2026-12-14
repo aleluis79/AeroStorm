@@ -19,7 +19,9 @@ func _ready() -> void:
 func setup(sheet: FxSheet) -> void:
 	_sheet = sheet
 	sprite_frames = sheet.build_sprite_frames()
-	offset = -sheet.pivot
+	# AnimatedSprite2D draws frames centered on the node; the sheet centroid of
+	# frame 0 is compensated here so each effect lands on its spawn point.
+	offset = sheet.center_offset
 	var names := sprite_frames.get_animation_names()
 	_anim = names[0] if not names.is_empty() else ""
 

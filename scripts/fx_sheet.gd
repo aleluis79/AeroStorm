@@ -10,6 +10,9 @@ var fps := 30.0
 var loop := false
 var pivot := Vector2.ZERO
 var frame_size := Vector2.ZERO
+## Offset that centers the frame content on the node (AnimatedSprite2D draws
+## frames centered; pixelfx content is not always centered in its box).
+var center_offset := Vector2.ZERO
 ## animation name -> frames (each entry: {atlas: AtlasTexture, duration: float})
 var anims: Dictionary = {}
 
@@ -49,6 +52,7 @@ static func load_sheet(json_path: String, png_path: String) -> FxSheet:
 		sheet.frame_size = Vector2(float(fr["frame"]["w"]), float(fr["frame"]["h"]))
 
 	var frames_arr: Array = dict.get("frames", [])
+	sheet.center_offset = _compute_center_offset(sheet, frames_arr)
 	var tags: Array = meta.get("frameTags", [])
 	# Group frames into animations by tag; untagged sheets get one "default".
 	if tags.is_empty():
@@ -59,6 +63,34 @@ static func load_sheet(json_path: String, png_path: String) -> FxSheet:
 			var to := int(tag.get("to", frames_arr.size() - 1))
 			sheet.anims[String(tag["name"])] = _collect_frames(frames_arr, from, to + 1)
 	return sheet
+
+## Centroid of frame 0's opaque pixels, converted to the offset that places it
+## at the node origin. Returns ZERO when the frame or image is unreadable.
+static func _compute_center_offset(sheet: FxSheet, frames_arr: Array) -> Vector2:
+	if frames_arr.is_empty() or sheet.texture == null or sheet.frame_size == Vector2.ZERO:
+		return Vector2.ZERO
+	var box: Dictionary = (frames_arr[0] as Dictionary)["frame"]
+	var img: Image = sheet.texture.get_image()
+	if img == null:
+		return Vector2.ZERO
+	var x0 := int(box.get("x", 0))
+	var y0 := int(box.get("y", 0))
+	var x1 := mini(x0 + int(box.get("w", 0)), img.get_width())
+	var y1 := mini(y0 + int(box.get("h", 0)), img.get_height())
+	var tot := 0.0
+	var cx := 0.0
+	var cy := 0.0
+	for y in range(y0, y1):
+		for x in range(x0, x1):
+			var a: float = img.get_pixel(x, y).a
+			if a > 0.03:
+				tot += a
+				cx += x * a
+				cy += y * a
+	if tot <= 0.0:
+		return Vector2.ZERO
+	var centroid_local := Vector2(cx / tot, cy / tot) - Vector2(x0, y0)
+	return sheet.frame_size * 0.5 - centroid_local
 
 static func _collect_frames(frames_arr: Array, from: int, to: int) -> Array:
 	var out: Array = []
