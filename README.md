@@ -94,6 +94,7 @@ godot --path . --script res://tools/capture.gd -- play /tmp/shot.png  # captura 
 godot --headless --path . --script res://tools/inspect_png.gd -- /tmp/shot.png  # QA ASCII
 godot --path . --script res://tools/probe_keys.gd    # pausa/fullscreen end-to-end
 godot --path . --script res://tools/probe_boom2.gd   # ciclo de vida de explosiones
+godot --headless --path . --script res://tools/probe_blob.gd -- /tmp/shot.png  # blobs de una captura
 ```
 
 `capture.gd`, `probe_keys.gd` y `probe_boom2.gd` necesitan display
@@ -101,6 +102,9 @@ godot --path . --script res://tools/probe_boom2.gd   # ciclo de vida de explosio
 composición sin ver la imagen. `probe_keys.gd` inyecta teclas sintéticas y
 verifica pausa (incluido auto-repeat/echo) y fullscreen; `probe_boom2.gd`
 imprime el timeline de frame/visibilidad/brillo de una `big_explosion`.
+`probe_blob.gd` segmenta una captura por luminancia y reporta centro, tamaño
+y color medio de cada blob: sirve para identificar qué entidad aparece en un
+reporte visual sin poder ver la imagen.
 
 ## Assets y licencias
 

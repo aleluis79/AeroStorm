@@ -86,10 +86,12 @@ func _check_phase() -> void:
 		Juice.flash(Color(1.0, 0.6, 0.2), 0.3, 0.2)
 		AudioManager.play_sfx("phase", -4.0)
 
-## Attack cycle: aimed burst, downward fan, laser volley. The old pattern 2
-## (expanding ring) was removed on playtest feedback: its radial bolts swept
-## horizontally across the player's row and made the final boss too hard.
-const PATTERN_COUNT := 3
+## Attack cycle: aimed burst and downward fan only. Removed on playtest
+## feedback because both could sweep horizontally across the player's row:
+## the expanding ring (radial bolts), the fan's +-1.1 rad edges, and the
+## laser volley (starburst sprites flying level when the player hugs the
+## boss's altitude).
+const PATTERN_COUNT := 2
 
 func _run_pattern() -> void:
 	_pattern = (_pattern + 1) % PATTERN_COUNT
@@ -109,14 +111,6 @@ func _run_pattern() -> void:
 				var a := lerpf(-0.78, 0.78, float(i) / float(n - 1))
 				_shoot(Vector2.DOWN.rotated(a), 95.0 + 9.0 * float(phase), "bolt")
 			_attack_timer = 1.7 - 0.25 * float(phase)
-		2:  # laser volley
-			if player != null:
-				var dir := (player.global_position - global_position).normalized()
-				var shots := 2 + phase
-				for i in shots:
-					var a := lerpf(-0.3, 0.3, float(i) / float(shots - 1))
-					_shoot(dir.rotated(a), 215.0, "laser")
-			_attack_timer = 1.35 - 0.2 * float(phase)
 
 func _shoot(dir: Vector2, speed_value: float, kind_value: String) -> void:
 	var b: Bullet = BULLET_SCENE.instantiate()
