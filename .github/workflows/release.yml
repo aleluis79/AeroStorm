@@ -31,7 +31,9 @@ jobs:
 
       - name: Download Godot ${{ env.GODOT_VERSION }}
         run: |
-          curl -fsSL -o godot "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64"
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
           chmod +x godot
 
       - name: Import assets
@@ -73,16 +75,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download Godot ${{ env.GODOT_VERSION }} and export templates
+      - name: Download export templates
         run: |
-          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
-          curl -fsSL -o templates.tpz "${BASE}/Godot_v${GODOT_VERSION}_export_templates.tpz"
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            curl -fsSL -o godot.exe "${BASE}/Godot_v${GODOT_VERSION}_win64.exe"
-          else
-            curl -fsSL -o godot "${BASE}/Godot_v${GODOT_VERSION}_linux.x86_64"
-            chmod +x godot
-          fi
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+
+      - name: Download Godot editor (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot
+          chmod +x godot
+
+      - name: Download Godot editor (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION/Godot_v$($env:GODOT_VERSION)_win64.exe.zip" -OutFile godot.zip
+          Expand-Archive godot.zip -DestinationPath .
+          Rename-Item "Godot_v$($env:GODOT_VERSION)_win64.exe" godot.exe
 
       - name: Install export templates (Linux)
         if: runner.os == 'Linux'
