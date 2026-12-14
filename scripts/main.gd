@@ -19,6 +19,8 @@ var _over_best: Label
 var _over_prompt: Label
 var _paused := false
 var _was_focused := false
+var _fs_check := 0.0
+var _fs_want := false
 
 func _ready() -> void:
 	# main stays ALWAYS so it can receive the unpause key while paused, but
@@ -85,11 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("mute"):
 		AudioManager.toggle_mute()
 	if event.is_action_pressed("fullscreen"):
-		var mode := DisplayServer.window_get_mode()
-		if mode == DisplayServer.WINDOW_MODE_FULLSCREEN:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-		else:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		_toggle_fullscreen()
 	if event.is_action_pressed("screenshot"):
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("user://screenshot_%d.png" % Time.get_ticks_msec())
@@ -109,6 +107,36 @@ func _process(_delta: float) -> void:
 			and GameState.state == GameState.State.PLAYING and not _paused:
 		_set_paused(true)
 	_was_focused = focused
+	# Some window managers (XWayland under mutter, tiling WMs that bind the
+	# combos) swallow or ignore fullscreen requests: verify the window actually
+	# resized and fall back to borderless-maximized if it did not.
+	if _fs_check > 0.0:
+		_fs_check -= _delta
+		if _fs_check <= 0.0:
+			_verify_fullscreen()
+
+func _toggle_fullscreen() -> void:
+	var mode := DisplayServer.window_get_mode()
+	var was_full := mode == DisplayServer.WINDOW_MODE_FULLSCREEN \
+			or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	_fs_want = not was_full
+	if _fs_want:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	_fs_check = 0.4
+	_hud.show_toast("FULLSCREEN ON" if _fs_want else "FULLSCREEN OFF")
+	print("FS: requested %s" % ("fullscreen" if _fs_want else "windowed"))
+
+func _verify_fullscreen() -> void:
+	var got: Vector2i = DisplayServer.window_get_size()
+	var want: Vector2i = DisplayServer.screen_get_size()
+	print("FS: verify want=%s got=%s screen=%s" % [_fs_want, got, want])
+	if _fs_want and got != want:
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+		_hud.show_toast("FULLSCREEN (MAX)")
 
 func _physics_process(delta: float) -> void:
 	if get_tree().paused:

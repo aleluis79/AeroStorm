@@ -26,8 +26,14 @@ Ventana 576x1024 (viewport interno 288x512, pixel art con filtro nearest).
 | Pausa | P / Esc | Start |
 | Confirmar | Enter / Espacio | A |
 | Mute | M | — |
-| Fullscreen | F11 | — |
+| Fullscreen | F11 / Alt+Enter / F | — |
 | Captura PNG | F12 | — |
+
+Si el window manager ignora la petición de fullscreen (XWayland bajo
+GNOME/mutter y algunos WMs en tiling lo hacen), el juego verifica la
+geometría real de la ventana a los 0.4 s y, si no cambió, aplica
+borderless+maximizado como respaldo. El HUD muestra el estado
+(`FULLSCREEN ON/OFF/(MAX)`) para diagnosticar de un vistazo.
 
 ## Mecánicas
 

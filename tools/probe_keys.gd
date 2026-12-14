@@ -44,13 +44,39 @@ func _initialize() -> void:
 		await physics_frame
 	print("DBG after ESC again: paused=", main.get("_paused"), " (expect false)")
 	_press(4194343)  # F11
-	for _i in 5:
+	for _i in 10:
 		await physics_frame
-	print("DBG after F11: mode=", DisplayServer.window_get_mode(), " (expect 3)")
+	print("DBG after F11: mode=", DisplayServer.window_get_mode(),
+			" size=", DisplayServer.window_get_size(), " (expect 3 + full screen)")
 	_press(4194343)
-	for _i in 5:
+	for _i in 10:
 		await physics_frame
-	print("DBG after F11 again: mode=", DisplayServer.window_get_mode(), " (expect 0)")
+	print("DBG after F11 again: mode=", DisplayServer.window_get_mode(),
+			" size=", DisplayServer.window_get_size(), " (expect 0 + windowed)")
+	# Alt+Enter combo (physical Enter + alt).
+	for pressed in [true, false]:
+		var alt_enter := InputEventKey.new()
+		alt_enter.physical_keycode = 4194309
+		alt_enter.alt_pressed = true
+		alt_enter.pressed = pressed
+		Input.parse_input_event(alt_enter)
+	for _i in 10:
+		await physics_frame
+	print("DBG after Alt+Enter: mode=", DisplayServer.window_get_mode(),
+			" size=", DisplayServer.window_get_size(), " (expect 3 + full screen)")
+	_press(4194343)
+	for _i in 10:
+		await physics_frame
+	_press(70)  # F fallback key
+	for _i in 10:
+		await physics_frame
+	print("DBG after F: mode=", DisplayServer.window_get_mode(),
+			" size=", DisplayServer.window_get_size(), " (expect 3 + full screen)")
+	_press(70)
+	for _i in 10:
+		await physics_frame
+	print("DBG after F again: mode=", DisplayServer.window_get_mode(),
+			" size=", DisplayServer.window_get_size(), " (expect 0 + windowed)")
 	print("DBG tree_paused=", paused)
 	print("PROBE: OK")
 	quit(0)

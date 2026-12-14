@@ -21,6 +21,8 @@ var _boss_bg: ColorRect
 var _boss_fill: ColorRect
 var _boss_label: Label
 var _pause_label: Label
+var _toast_label: Label
+var _toast_tween: Tween
 var _score_sys: ScoreSystem
 
 func _ready() -> void:
@@ -118,6 +120,13 @@ func _build() -> void:
 	_pause_label.size = Vector2(W, 16)
 	_pause_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pause_label.visible = false
+	# Short-lived status feedback (fullscreen on/off) so a WM that ignores
+	# the request is still diagnosable from a screenshot.
+	_toast_label = _label(8, Color(0.7, 1.0, 0.7))
+	_toast_label.position = Vector2(0, 258)
+	_toast_label.size = Vector2(W, 10)
+	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_label.modulate.a = 0.0
 
 func _process(_delta: float) -> void:
 	if _score_sys != null and _score_sys.chain > 0:
@@ -187,3 +196,13 @@ func _show_banner(text: String) -> void:
 func show_pause(visible: bool) -> void:
 	_pause_label.visible = visible
 	_pause_label.text = "PAUSED"
+
+func show_toast(text: String) -> void:
+	_toast_label.text = text
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	_toast_label.modulate.a = 1.0
+	_toast_tween = create_tween()
+	_toast_tween.set_ignore_time_scale(true)
+	_toast_tween.tween_interval(1.4)
+	_toast_tween.tween_property(_toast_label, "modulate:a", 0.0, 0.4)
