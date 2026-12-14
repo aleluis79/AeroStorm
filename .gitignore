@@ -1,7 +1,11 @@
 # Godot
 .godot/
 export.cfg
-export_presets.cfg
+# export_presets.cfg IS committed on purpose: it holds no secrets for the
+# desktop presets and CI (release.yml) exports from it.
+
+# Export output (release.yml builds here too)
+build/
 
 # Node / pixelfx tooling
 node_modules/

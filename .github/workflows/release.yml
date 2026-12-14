@@ -1,0 +1,149 @@
+name: Release
+
+# Builds Aero Storm for Linux and Windows and publishes a GitHub Release.
+#
+# Trigger with a version tag:
+#   git tag v0.1.0 && git push origin v0.1.0
+# Or run manually (workflow_dispatch) to produce downloadable artifacts
+# without creating a release.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2-stable"
+
+jobs:
+  test:
+    name: Headless tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        run: |
+          curl -fsSL -o godot "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64"
+          chmod +x godot
+
+      - name: Import assets
+        run: ./godot --headless --path . --import
+
+      - name: Compile check
+        run: ./godot --headless --path . --script .agents/skills/godot-gdscript/assets/check_scripts_compile.gd
+
+      - name: Unit tests
+        run: ./godot --headless --path . --script res://tests/test_runner.gd
+
+      - name: Regression tests
+        run: ./godot --headless --path . --script res://tests/test_bugfixes.gd
+
+      - name: Gameplay smoke test
+        run: ./godot --headless --path . --script res://tests/smoke_gameplay.gd
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            preset: "Linux"
+            out: build/linux/AeroStorm.x86_64
+            archive: AeroStorm-linux-x86_64.zip
+          - name: Windows
+            os: windows-latest
+            preset: "Windows Desktop"
+            out: build/windows/AeroStorm.exe
+            archive: AeroStorm-windows-x86_64.zip
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot ${{ env.GODOT_VERSION }} and export templates
+        run: |
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          curl -fsSL -o templates.tpz "${BASE}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            curl -fsSL -o godot.exe "${BASE}/Godot_v${GODOT_VERSION}_win64.exe"
+          else
+            curl -fsSL -o godot "${BASE}/Godot_v${GODOT_VERSION}_linux.x86_64"
+            chmod +x godot
+          fi
+
+      - name: Install export templates (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          DEST="$HOME/.local/share/godot/export_templates/${GODOT_VERSION%-stable}.stable"
+          mkdir -p "$DEST"
+          unzip -q templates.tpz -d tpz_tmp
+          cp -r tpz_tmp/templates/* "$DEST/"
+
+      - name: Install export templates (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Copy-Item templates.tpz templates.zip
+          Expand-Archive templates.zip -DestinationPath tpz_tmp
+          $ver = ($env:GODOT_VERSION -replace '-stable$', '') + '.stable'
+          $dest = Join-Path $env:APPDATA "Godot\export_templates\$ver"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item -Recurse tpz_tmp\templates\* $dest
+
+      - name: Import assets
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then G=./godot.exe; else G=./godot; fi
+          $G --headless --path . --import
+
+      - name: Export release build
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then G=./godot.exe; else G=./godot; fi
+          mkdir -p "$(dirname '${{ matrix.out }}')"
+          $G --headless --path . --export-release '${{ matrix.preset }}' '${{ matrix.out }}'
+
+      - name: Package zip (Linux)
+        if: runner.os == 'Linux'
+        run: zip -j '${{ matrix.archive }}' '${{ matrix.out }}'
+
+      - name: Package zip (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path '${{ matrix.out }}' -DestinationPath '${{ matrix.archive }}'
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive }}
+          path: ${{ matrix.archive }}
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/*/*.zip \
+            --title "Aero Storm ${GITHUB_REF_NAME}" \
+            --generate-notes
